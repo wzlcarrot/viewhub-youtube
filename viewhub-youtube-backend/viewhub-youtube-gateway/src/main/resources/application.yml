@@ -1,0 +1,47 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: viewhub-youtube-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+    nacos:
+      config:
+        username: nacos
+        password: nacos
+        namespace: &namespace ${NACOS_NAMESPACE:wzlcarrot-local}
+        file-extension: yaml
+        import-check:
+          enabled: false
+      discovery:
+        server-addr: localhost:8848
+        username: nacos
+        password: nacos
+        namespace: *namespace
+
+management:
+  server:
+    port: 8080
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
+  health:
+    redis:
+      enabled: true
+
+logging:
+  level:
+    root: INFO
+    org.springframework.cloud.gateway: INFO
+    com.viewhub.youtube: DEBUG

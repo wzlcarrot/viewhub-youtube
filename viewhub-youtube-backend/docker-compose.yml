@@ -1,0 +1,226 @@
+version: '3.8'
+
+services:
+  # ========== 基础设施 ==========
+  postgres:
+    image: postgres:16
+    container_name: viewhub-youtube-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: viewhub_youtube
+      POSTGRES_USER: viewhub_youtube_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - viewhub_youtube_postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U viewhub_youtube_user -d viewhub_youtube"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - viewhub-youtube-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: viewhub-youtube-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - viewhub_youtube_redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 1gb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - viewhub-youtube-net
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: viewhub-youtube-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - viewhub_youtube_rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - viewhub-youtube-net
+
+  nacos:
+    image: nacos/nacos-server:v2.3.1
+    container_name: viewhub-youtube-nacos
+    restart: unless-stopped
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    environment:
+      MODE: standalone
+      JVM_XMS: 512m
+      JVM_XMX: 512m
+    volumes:
+      - viewhub_youtube_nacos_data:/home/nacos/data
+    networks:
+      - viewhub-youtube-net
+
+  # ========== 网关 ==========
+  gateway:
+    build:
+      context: ./viewhub-youtube-gateway
+      dockerfile: Dockerfile
+    image: viewhub-youtube/gateway:2.0
+    container_name: viewhub-youtube-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      NACOS_SERVER: nacos:8848
+      NACOS_NAMESPACE: ${NACOS_NAMESPACE:-dev}
+    depends_on:
+      nacos:
+        condition: service_started
+    networks:
+      - viewhub-youtube-net
+
+  # ========== 微服务 ==========
+  account:
+    build:
+      context: ./viewhub-youtube-account
+      dockerfile: Dockerfile
+    image: viewhub-youtube/account:2.0
+    container_name: viewhub-youtube-account
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      NACOS_SERVER: nacos:8848
+      NACOS_NAMESPACE: ${NACOS_NAMESPACE:-dev}
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+    networks:
+      - viewhub-youtube-net
+
+  video:
+    build:
+      context: ./viewhub-youtube-video
+      dockerfile: Dockerfile
+    image: viewhub-youtube/video:2.0
+    container_name: viewhub-youtube-video
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    environment:
+      NACOS_SERVER: nacos:8848
+      NACOS_NAMESPACE: ${NACOS_NAMESPACE:-dev}
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+    networks:
+      - viewhub-youtube-net
+
+  social:
+    build:
+      context: ./viewhub-youtube-social
+      dockerfile: Dockerfile
+    image: viewhub-youtube/social:2.0
+    container_name: viewhub-youtube-social
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    environment:
+      NACOS_SERVER: nacos:8848
+      NACOS_NAMESPACE: ${NACOS_NAMESPACE:-dev}
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+    networks:
+      - viewhub-youtube-net
+
+  search:
+    build:
+      context: ./viewhub-youtube-search
+      dockerfile: Dockerfile
+    image: viewhub-youtube/search:2.0
+    container_name: viewhub-youtube-search
+    restart: unless-stopped
+    ports:
+      - "8084:8084"
+    environment:
+      NACOS_SERVER: nacos:8848
+      NACOS_NAMESPACE: ${NACOS_NAMESPACE:-dev}
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+    networks:
+      - viewhub-youtube-net
+
+  chat:
+    build:
+      context: ./viewhub-youtube-chat
+      dockerfile: Dockerfile
+    image: viewhub-youtube/chat:2.0
+    container_name: viewhub-youtube-chat
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    environment:
+      NACOS_SERVER: nacos:8848
+      NACOS_NAMESPACE: ${NACOS_NAMESPACE:-dev}
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+    networks:
+      - viewhub-youtube-net
+
+volumes:
+  viewhub_youtube_postgres_data:
+  viewhub_youtube_redis_data:
+  viewhub_youtube_rabbitmq_data:
+  viewhub_youtube_nacos_data:
+
+networks:
+  viewhub-youtube-net:
+    driver: bridge

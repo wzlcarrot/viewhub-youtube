@@ -1,0 +1,23 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: viewhub-youtube-chat
+  datasource:
+    url: ${spring.datasource.base-url}?currentSchema=chat_schema
+  cloud:
+    nacos:
+      config:
+        username: nacos
+        password: nacos
+        namespace: &namespace ${NACOS_NAMESPACE:wzlcarrot-local}
+        file-extension: yaml
+        import-check:
+          enabled: false
+      discovery:
+        server-addr: localhost:8848
+        username: nacos
+        password: nacos
+        namespace: *namespace
+

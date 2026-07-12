@@ -1,0 +1,42 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: viewhub-youtube-account
+  datasource:
+    url: ${spring.datasource.base-url}?currentSchema=account_schema
+  cloud:
+    nacos:
+      config:
+        username: nacos
+        password: nacos
+        namespace: &namespace ${NACOS_NAMESPACE:wzlcarrot-local}
+        file-extension: yaml
+        import-check:
+          enabled: false
+      discovery:
+        server-addr: localhost:8848
+        username: nacos
+        password: nacos
+        namespace: *namespace
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    schemas: account_schema
+    default-schema: account_schema
+    create-schemas: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    com.viewhub.youtube: DEBUG
