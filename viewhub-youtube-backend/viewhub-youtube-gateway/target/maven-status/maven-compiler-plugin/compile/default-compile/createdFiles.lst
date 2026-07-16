@@ -1,8 +1,0 @@
-com/viewhub/youtube/gateway/controller/TestController.class
-com/viewhub/youtube/gateway/filter/AuthFilter.class
-com/viewhub/youtube/gateway/filter/RateLimitFilter.class
-com/viewhub/youtube/gateway/GatewayApplication.class
-com/viewhub/youtube/gateway/config/RouteConfig.class
-com/viewhub/youtube/gateway/config/CorsConfig.class
-com/viewhub/youtube/gateway/handler/JsonErrorWebExceptionHandler.class
-com/viewhub/youtube/gateway/config/ServiceReadyLogger.class

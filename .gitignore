@@ -1,0 +1,35 @@
+# ===== 敏感数据 =====
+.env
+.env.local
+.env.*.local
+*.env
+!.env.example
+
+# ===== 构建产物 =====
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+
+# ===== IDE =====
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db
+
+# ===== 日志 =====
+*.log
+logs/
+
+# ===== 其他 =====
+*.bak
+*.tmp
+*.swp
