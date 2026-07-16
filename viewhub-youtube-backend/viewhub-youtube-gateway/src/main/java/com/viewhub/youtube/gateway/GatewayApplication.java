@@ -5,7 +5,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = {"com.viewhub.youtube.gateway", "com.viewhub.youtube.common"})
 @EnableDiscoveryClient
 @Slf4j
 public class GatewayApplication {

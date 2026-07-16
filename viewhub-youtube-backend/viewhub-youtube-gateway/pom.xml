@@ -15,6 +15,8 @@
         <dependency>
             <groupId>com.viewhub.youtube</groupId>
             <artifactId>viewhub-youtube-common</artifactId>
+            <!-- No exclusion needed: common declares spring-boot-starter-web as <optional>,
+                 so it does not propagate to the gateway, which runs on WebFlux. -->
         </dependency>
         <dependency>
             <groupId>com.alibaba.cloud</groupId>

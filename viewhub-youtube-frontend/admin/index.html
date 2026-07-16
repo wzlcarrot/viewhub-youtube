@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ViewHub 管理后台</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0F0F0F;--bg2:#1F1F1F;--bg3:#272727;--bg4:#3A3A3A;
+  --text:#FFF;--text2:#AAA;--text3:#717171;
+  --red:#FF0000;--green:#2BA640;--yellow:#FFC107;--info:#3EA6FF;
+  --border:#303030;--radius:8px;--radius-lg:12px;--radius-xl:18px;
+}
+body{font-family:'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;background:var(--bg);color:var(--text);font-size:14px;height:100vh;overflow:hidden;line-height:1.5}
+button{cursor:pointer;border:none;background:none;color:inherit;font-family:inherit;font-size:inherit}
+input{outline:none;font-family:inherit;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:var(--radius);font-size:14px;width:100%;transition:border-color .2s}
+input:focus{border-color:var(--info)}
+input::placeholder{color:var(--text3)}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 20px;height:36px;border-radius:var(--radius-xl);font-size:14px;font-weight:500;cursor:pointer;transition:.2s}
+.btn:hover{opacity:.9}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--red);color:#FFF}
+.btn-primary:hover{background:#CC0000}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--bg3)}
+.btn-success{background:var(--green);color:#FFF}
+.btn-warn{background:var(--yellow);color:#000}
+.btn-sm{height:28px;padding:0 12px;font-size:12px;border-radius:14px}
+
+.status-tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:500}
+.st-active{background:rgba(43,166,64,.2);color:var(--green)}
+.st-pending{background:rgba(255,193,7,.2);color:var(--yellow)}
+.st-error{background:rgba(255,68,68,.2);color:#FF4444}
+.st-default{background:rgba(113,113,113,.2);color:var(--text2)}
+
+table{width:100%;border-collapse:collapse}
+th{text-align:left;color:var(--text2);font-size:12px;padding:10px 8px;border-bottom:1px solid var(--border);font-weight:600;white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--border);font-size:13px;white-space:nowrap}
+tr td:first-child td:last-child{padding-left:16px;padding-right:16px}
+tr:hover td{background:var(--bg3)}
+
+.card{background:var(--bg2);border-radius:var(--radius-lg);overflow:hidden}
+.card-pad{padding:20px}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// =============================================
+// MOCK 数据 (对照 viewhub-admin)
+// =============================================
+var MOCK = {
+  stats: { totalUsers: 152346, totalVideos: 28731, todayPlays: 856234, totalComments: 52341, totalDanmaku: 201345, pendingAudit: 2 },
+  weekStats: [{d:'10-09',c:1200},{d:'10-10',c:1500},{d:'10-11',c:980},{d:'10-12',c:1800},{d:'10-13',c:2100},{d:'10-14',c:1700},{d:'10-15',c:2200}],
+  users: [
+    {id:'u_001',nick:'前端早茶',email:'frontend@ex.com',fans:123000,status:1,reg:'2024-01-15'},
+    {id:'u_002',nick:'AI实验室',email:'ai@ex.com',fans:567000,status:1,reg:'2024-02-20'},
+    {id:'u_003',nick:'美食家小王',email:'food@ex.com',fans:234000,status:1,reg:'2024-03-10'},
+    {id:'u_004',nick:'科技喵',email:'tech@ex.com',fans:156000,status:1,reg:'2024-04-05'},
+    {id:'u_005',nick:'游戏日报',email:'game@ex.com',fans:289000,status:1,reg:'2024-04-20'},
+    {id:'u_006',nick:'广告号A',email:'spam@ex.com',fans:12,status:0,reg:'2024-06-01'},
+  ],
+  videos: [
+    {id:'v_001',t:'2024 年前端框架对比',a:'前端早茶',p:234000,s:3,al:'管理员',ar:null,ti:'2024-10-15'},
+    {id:'v_002',t:'深度学习入门教程',a:'AI 实验室',p:1560000,s:3,al:'管理员',ar:null,ti:'2024-09-28'},
+    {id:'v_003',t:'iPhone 16 Pro 评测',a:'科技喵',p:1200000,s:3,al:'管理员',ar:null,ti:'2024-10-14'},
+    {id:'v_004',t:'黑神话悟空全流程攻略',a:'游戏日报',p:2300000,s:4,al:'管理员',ar:'画质不清晰,建议重新上传',ti:'2024-09-20'},
+    {id:'v_005',t:'React 高级技巧合集',a:'前端早茶',p:180000,s:2,al:null,ar:null,ti:'2024-10-22'},
+    {id:'v_006',t:'新手投稿测试视频',a:'新用户',p:0,s:2,al:null,ar:null,ti:'2024-10-21'},
+    {id:'v_007',t:'意面做法全集',a:'美食家小王',p:890000,s:5,al:'管理员',ar:'内容涉及版权争议',ti:'2024-10-08'},
+    {id:'v_008',t:'上传中测试',a:'新用户',p:0,s:0,al:null,ar:null,ti:'2024-10-20'},
+  ],
+  comments: [
+    {id:'c_001',v:'前端框架对比',u:'AI实验室',c:'讲解得很清晰，特别是 Qwik 那部分',lk:234,s:1,t:'2小时前'},
+    {id:'c_002',v:'前端框架对比',u:'技术宅小李',c:'对 SolidJS 的性能数据有点疑惑',lk:89,s:1,t:'5小时前'},
+    {id:'c_003',v:'深度学习入门',u:'小白用户',c:'讲的太好了收藏！Python 版本是多少？',lk:45,s:1,t:'1天前'},
+    {id:'c_004',v:'意面做法全集',u:'广告机器人',c:'加微信xxx送福利，免费领取教程',lk:0,s:0,t:'30分钟前'},
+    {id:'c_005',v:'iPhone 评测',u:'旅行日记',c:'续航真有评测说的那么好吗？',lk:67,s:1,t:'3小时前'},
+    {id:'c_006',v:'黑神话攻略',u:'恶意用户B',c:'加QQ群123456领完整版攻略',lk:0,s:0,t:'1小时前'},
+  ],
+  danmaku: [
+    {id:'d_001',v:'前端框架对比',u:'AI实验室',c:'前方高能',t:'01:30',s:1},
+    {id:'d_002',v:'前端框架对比',u:'用户123',c:'终于等到',t:'05:20',s:1},
+    {id:'d_003',v:'深度学习',u:'垃圾广告',c:'加我领红包',t:'02:15',s:0},
+    {id:'d_004',v:'iPhone评测',u:'科技喵',c:'已下单',t:'01:00',s:1},
+    {id:'d_005',v:'黑神话攻略',u:'游戏日报',c:'终于通关了',t:'10:00',s:1},
+    {id:'d_006',v:'黑神话攻略',u:'广告机器人',c:'关注领福利',t:'07:20',s:0},
+  ],
+  categories: [
+    {id:1,name:'音乐',code:'music',sort:1,count:120},
+    {id:2,name:'游戏',code:'game',sort:2,count:230},
+    {id:3,name:'知识',code:'knowledge',sort:3,count:180},
+    {id:4,name:'生活',code:'life',sort:4,count:95},
+    {id:5,name:'科技',code:'tech',sort:5,count:450},
+    {id:6,name:'美食',code:'food',sort:6,count:320},
+  ],
+  settings: [
+    {k:'siteName',v:'ViewHub',d:'站点名称'},
+    {k:'registerCoinCount',v:'5',d:'注册赠送硬币数'},
+    {k:'commentOpen',v:'true',d:'评论功能开关'},
+    {k:'danmuOpen',v:'true',d:'弹幕功能开关'},
+    {k:'videoAudit',v:'true',d:'视频上传是否需要审核'},
+    {k:'maxVideoSize',v:'2048',d:'视频最大尺寸(MB)'},
+  ]
+};
+
+// =============================================
+// 工具
+// =============================================
+function fmt(n){return n>=10000?(n/10000).toFixed(1)+'万':n.toLocaleString()}
+function stLbl(s){return{0:'转码中',1:'转码失败',2:'待审核',3:'已发布',4:'审核不通过',5:'已隐藏'}[s]||'未知'}
+function stCls(s){return{0:'st-pending',1:'st-error',2:'st-pending',3:'st-active',4:'st-error',5:'st-default'}[s]||'st-default'}
+function stName(s){return s===1?'正常':'已删除'}
+
+// =============================================
+// 登录页
+// =============================================
+function showLogin(){
+  app.innerHTML='<div style="display:flex;min-height:100vh;align-items:center;justify-content:center;background:var(--bg);padding:24px;">'+
+    '<div style="width:400px;max-width:100%;padding:48px 40px;background:var(--bg2);border-radius:var(--radius-lg);border:1px solid var(--border);">'+
+    '<div style="text-align:center;margin-bottom:32px;">'+
+      '<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:24px;font-weight:700;margin-bottom:8px;">'+
+        '<span style="display:inline-flex;width:36px;height:26px;background:var(--red);border-radius:6px;align-items:center;justify-content:center;color:#FFF;font-size:16px;">▶</span>'+
+        'ViewHub'+
+      '</div>'+
+      '<div style="font-size:14px;color:var(--text2);">管理后台</div>'+
+    '</div>'+
+    '<div style="margin-bottom:16px;">'+
+      '<label style="display:block;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:6px;">管理员邮箱</label>'+
+      '<input id="loginAcct" type="email" placeholder="admin@viewhub-youtube.com" value="admin@viewhub-youtube.com" style="height:40px;">'+
+    '</div>'+
+    '<div style="margin-bottom:16px;">'+
+      '<label style="display:block;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:6px;">密码</label>'+
+      '<input id="loginPwd" type="password" placeholder="••••••••" value="admin123" style="height:40px;">'+
+    '</div>'+
+    '<div style="margin-bottom:24px;">'+
+      '<label style="display:block;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:6px;">验证码</label>'+
+      '<div style="display:flex;gap:12px;">'+
+        '<input id="loginCode" placeholder="验证码" style="height:40px;flex:1;">'+
+        '<div id="captcha" style="flex-shrink:0;width:120px;height:40px;background:var(--bg3);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;font-weight:700;letter-spacing:4px;color:var(--text2);user-select:none;" onclick="refreshCaptcha()">'+genCaptcha()+'</div>'+
+      '</div>'+
+    '</div>'+
+    '<div id="loginError" style="color:var(--red);font-size:13px;margin-bottom:12px;display:none;"></div>'+
+    '<button class="btn btn-primary" style="width:100%;height:42px;font-size:15px;" onclick="doLogin()">登录</button>'+
+    '<div style="text-align:center;margin-top:16px;font-size:12px;color:var(--text3);">演示账号：admin@viewhub-youtube.com / admin123</div>'+
+  '</div></div>';
+  refreshCaptcha();
+  document.getElementById('loginPwd').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
+}
+
+var CAPTCHA_VAL='';
+function genCaptcha(){
+  CAPTCHA_VAL='';
+  for(var i=0;i<4;i++)CAPTCHA_VAL+=Math.floor(Math.random()*10);
+  return CAPTCHA_VAL;
+}
+function refreshCaptcha(){
+  var el=document.getElementById('captcha');
+  if(el){el.textContent=genCaptcha();CAPTCHA_CODE=CAPTCHA_VAL;}
+}
+var CAPTCHA_CODE='';
+var LOGIN_ATTEMPTS=0;
+
+function doLogin(){
+  var acct=document.getElementById('loginAcct').value;
+  var pwd=document.getElementById('loginPwd').value;
+  var code=document.getElementById('loginCode').value;
+  var err=document.getElementById('loginError');
+
+  if(!acct||!pwd||!code){err.textContent='请填写完整信息';err.style.display='block';return;}
+  if(code!==CAPTCHA_CODE){err.textContent='验证码错误';err.style.display='block';refreshCaptcha();return;}
+  if(acct!=='admin@viewhub-youtube.com'||pwd!=='admin123'){
+    LOGIN_ATTEMPTS++;
+    if(LOGIN_ATTEMPTS>=5){err.textContent='登录尝试过于频繁，请15分钟后再试';err.style.display='block';return;}
+    err.textContent='管理员账号或密码错误（剩余'+(5-LOGIN_ATTEMPTS)+'次机会）';
+    err.style.display='block';
+    refreshCaptcha();
+    document.getElementById('loginCode').value='';
+    return;
+  }
+  // 登录成功
+  showDashboard();
+}
+
+// =============================================
+// 主界面
+// =============================================
+function showDashboard(){
+  app.innerHTML='<div style="display:flex;flex-direction:column;height:100vh;">'+
+    // 顶栏
+    '<div style="display:flex;align-items:center;height:56px;padding:0 20px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg);z-index:10;">'+
+      '<div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;">'+
+        '<span style="display:inline-flex;width:32px;height:22px;background:var(--red);border-radius:6px;align-items:center;justify-content:center;color:#FFF;font-size:14px;">▶</span>'+
+        'ViewHub <span style="color:var(--text3);font-weight:400;font-size:13px;">Admin</span>'+
+      '</div>'+
+      '<div style="margin-left:auto;display:flex;align-items:center;gap:16px;">'+
+        '<span style="color:var(--text2);font-size:13px;">管理员</span>'+
+        '<span style="width:32px;height:32px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;">A</span>'+
+        '<button class="btn btn-sm btn-ghost" onclick="showLogin()">退出</button>'+
+      '</div>'+
+    '</div>'+
+    // 侧边栏+主内容
+    '<div style="display:flex;flex:1;overflow:hidden;">'+
+      '<div id="sidebar" style="width:220px;flex-shrink:0;border-right:1px solid var(--border);padding:12px 8px;overflow-y:auto;"></div>'+
+      '<div id="main" style="flex:1;padding:24px 32px;overflow-y:auto;"></div>'+
+    '</div>'+
+  '</div>';
+
+  renderSidebar('dashboard');
+  renderDashboard();
+}
+
+var MENUS=[
+  {k:'dashboard',n:'📊 仪表盘'},
+  {k:'videos',n:'🎬 稿件管理'},
+  {k:'users',n:'👥 用户管理'},
+  {k:'comments',n:'💬 评论管理'},
+  {k:'danmaku',n:'📝 弹幕管理'},
+  {k:'categories',n:'📁 分类管理'},
+  {k:'settings',n:'⚙️ 系统设置'},
+];
+
+function renderSidebar(active){
+  var h='';
+  for(var i=0;i<MENUS.length;i++){
+    h+='<div class="menu-item'+(MENUS[i].k===active?' active':'')+'" onclick="switchPage(\''+MENUS[i].k+'\')" style="padding:0 12px;height:40px;border-radius:var(--radius);display:flex;align-items:center;gap:12px;cursor:pointer;font-size:14px;'+(MENUS[i].k===active?'background:var(--bg3);font-weight:500;color:var(--text)':'color:var(--text2)')+'">'+
+      '<span>'+MENUS[i].n+'</span></div>';
+  }
+  document.getElementById('sidebar').innerHTML=h;
+}
+
+function switchPage(name){
+  renderSidebar(name);
+  var pages={
+    dashboard:renderDashboard,
+    videos:renderVideos,
+    users:renderUsers,
+    comments:renderComments,
+    danmaku:renderDanmaku,
+    categories:renderCategories,
+    settings:renderSettings
+  };
+  if(pages[name])pages[name]();
+}
+
+function renderDashboard(){
+  var h='<h2 style="font-size:22px;font-weight:700;margin-bottom:20px;">仪表盘</h2>';
+  // 统计卡片
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;">';
+  var cards=[
+    {l:'总用户数',v:fmt(MOCK.stats.totalUsers),c:'↑ 5.2%'},
+    {l:'总视频数',v:fmt(MOCK.stats.totalVideos),c:'↑ 3.1%'},
+    {l:'今日播放',v:fmt(MOCK.stats.todayPlays),c:'↑ 12.4%'},
+    {l:'待审核视频',v:MOCK.stats.pendingAudit,c:'⚠️ 需处理'},
+    {l:'评论总数',v:fmt(MOCK.stats.totalComments),c:'↑ 2.3%'},
+    {l:'弹幕总数',v:fmt(MOCK.stats.totalDanmaku),c:'↑ 8.1%'},
+  ];
+  for(var i=0;i<cards.length;i++){
+    h+='<div style="background:var(--bg2);padding:20px;border-radius:var(--radius-lg);">'+
+      '<div style="font-size:13px;color:var(--text2);margin-bottom:6px;">'+cards[i].l+'</div>'+
+      '<div style="font-size:28px;font-weight:700;">'+cards[i].v+'</div>'+
+      '<div style="font-size:12px;color:var(--green);margin-top:6px;">'+cards[i].c+'</div></div>';
+  }
+  h+='</div>';
+  // 趋势图
+  h+='<div style="background:var(--bg2);border-radius:var(--radius-lg);padding:20px;margin-bottom:24px;">'+
+    '<div style="font-size:16px;font-weight:600;margin-bottom:16px;">本周播放趋势</div>'+
+    '<div style="display:flex;gap:8px;align-items:flex-end;height:100px;padding:8px 0;">';
+  var mx=0;for(var i=0;i<MOCK.weekStats.length;i++){if(MOCK.weekStats[i].c>mx)mx=MOCK.weekStats[i].c;}
+  for(var i=0;i<MOCK.weekStats.length;i++){
+    var p=Math.round(MOCK.weekStats[i].c/mx*100);
+    h+='<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">'+
+      '<div style="font-size:11px;color:var(--text2);">'+fmt(MOCK.weekStats[i].c)+'</div>'+
+      '<div style="width:100%;background:var(--red);border-radius:4px 4px 0 0;height:'+p+'px;min-height:4px;"></div>'+
+      '<div style="font-size:11px;color:var(--text3);">'+MOCK.weekStats[i].d+'</div></div>';
+  }
+  h+='</div></div>';
+  // 待审核
+  var pv=MOCK.videos.filter(function(x){return x.s===2});
+  h+='<div style="background:var(--bg2);border-radius:var(--radius-lg);padding:20px;">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">'+
+    '<span style="font-size:16px;font-weight:600;">待审核视频</span>'+
+    '<button class="btn btn-sm btn-primary" onclick="switchPage(\'videos\')">去处理</button></div>';
+  if(pv.length===0){h+='<div style="text-align:center;padding:20px;color:var(--text3);">暂无待审核视频</div>';}
+  else{for(var i=0;i<pv.length;i++){h+='<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">'+
+    '<span>'+pv[i].t+'</span><span style="color:var(--text2);">'+pv[i].a+'</span><span class="status-tag st-pending" style="font-size:11px;">待审核</span></div>';}}
+  h+='</div>';
+  document.getElementById('main').innerHTML=h;
+}
+
+var V_FILTER='';
+function renderVideos(){
+  var h='<h2 style="font-size:22px;font-weight:700;margin-bottom:16px;">稿件管理</h2>';
+  h+='<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">';
+  var btns=[{k:'',n:'全部'},{k:2,n:'待审核'},{k:0,n:'转码中'},{k:1,n:'转码失败'},{k:3,n:'已发布'},{k:4,n:'已驳回'},{k:5,n:'已隐藏'}];
+  for(var i=0;i<btns.length;i++){
+    h+='<button class="btn btn-sm '+(V_FILTER===btns[i].k?'btn-primary':'btn-ghost')+'" onclick="V_FILTER=\''+btns[i].k+'\';renderVideos()">'+btns[i].n+'</button>';
+  }
+  h+='</div><div class="card"><table><tr><th>视频ID</th><th>标题</th><th>作者</th><th>播放</th><th>状态</th><th>审核</th><th>时间</th><th>操作</th></tr>';
+  var list=V_FILTER===''?MOCK.videos:MOCK.videos.filter(function(x){return x.s===Number(V_FILTER)});
+  for(var i=0;i<list.length;i++){
+    var v=list[i];
+    h+='<tr><td style="color:var(--info);font-size:12px;">'+v.id+'</td>';
+    h+='<td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;">'+v.t+'</td>';
+    h+='<td>'+v.a+'</td><td>'+fmt(v.p)+'</td>';
+    h+='<td><span class="status-tag '+stCls(v.s)+'">'+stLbl(v.s)+'</span></td>';
+    h+='<td style="color:var(--text2);font-size:12px;">'+(v.al||'-')+'</td>';
+    h+='<td style="color:var(--text2);font-size:12px;">'+v.ti+'</td><td>';
+    if(v.s===2)h+='<button class="btn btn-sm btn-success" onclick="auditVideo(\''+v.id+'\',3)">通过</button> <button class="btn btn-sm btn-warn" onclick="auditVideo(\''+v.id+'\',4)">驳回</button>';
+    else if(v.s===3)h+='<button class="btn btn-sm btn-warn" onclick="hideVideo(\''+v.id+'\')">隐藏</button>';
+    else if(v.s===4||v.s===5)h+='<button class="btn btn-sm btn-success" onclick="restoreVideo(\''+v.id+'\')">恢复</button>';
+    else h+='<span style="color:var(--text3);font-size:12px;">-</span>';
+    h+='</td></tr>';
+  }
+  h+='</table></div>';
+  document.getElementById('main').innerHTML=h;
+}
+
+function renderUsers(){
+  var h='<h2 style="font-size:22px;font-weight:700;margin-bottom:16px;">用户管理</h2>';
+  h+='<div class="card"><table><tr><th>ID</th><th>昵称</th><th>邮箱</th><th>粉丝</th><th>状态</th><th>注册时间</th><th>操作</th></tr>';
+  for(var i=0;i<MOCK.users.length;i++){
+    var u=MOCK.users[i];
+    h+='<tr><td style="color:var(--info);font-size:12px;">'+u.id+'</td>';
+    h+='<td>'+u.nick+'</td><td style="color:var(--text2);">'+u.email+'</td>';
+    h+='<td>'+fmt(u.fans)+'</td>';
+    h+='<td><span class="status-tag '+(u.status===1?'st-active':'st-error')+'">'+(u.status===1?'正常':'封禁')+'</span></td>';
+    h+='<td style="color:var(--text2);font-size:12px;">'+u.reg+'</td>';
+    h+='<td><button class="btn btn-sm '+(u.status===1?'btn-warn':'btn-success')+'" onclick="toggleUser(this,\''+u.id+'\')">'+(u.status===1?'封禁':'解封')+'</button></td></tr>';
+  }
+  h+='</table></div>';
+  document.getElementById('main').innerHTML=h;
+}
+
+function renderComments(){
+  var h='<h2 style="font-size:22px;font-weight:700;margin-bottom:16px;">评论管理</h2>';
+  h+='<div class="card"><table><tr><th>内容</th><th>视频</th><th>用户</th><th>点赞</th><th>状态</th><th>时间</th><th>操作</th></tr>';
+  for(var i=0;i<MOCK.comments.length;i++){
+    var c=MOCK.comments[i];
+    h+='<tr><td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;">'+c.c+'</td>';
+    h+='<td>'+c.v+'</td><td>'+c.u+'</td><td>'+c.lk+'</td>';
+    h+='<td><span class="status-tag '+(c.s===1?'st-active':'st-error')+'">'+stName(c.s)+'</span></td>';
+    h+='<td style="color:var(--text2);font-size:12px;">'+c.t+'</td>';
+    if(c.s===1)h+='<td><button class="btn btn-sm btn-warn" onclick="delComment(this)">删除</button></td>';
+    else h+='<td><span style="color:var(--text3);font-size:12px;">-</span></td>';
+    h+='</tr>';
+  }
+  h+='</table></div>';
+  document.getElementById('main').innerHTML=h;
+}
+
+function renderDanmaku(){
+  var h='<h2 style="font-size:22px;font-weight:700;margin-bottom:16px;">弹幕管理</h2>';
+  h+='<div class="card"><table><tr><th>内容</th><th>视频</th><th>用户</th><th>时间点</th><th>状态</th><th>操作</th></tr>';
+  for(var i=0;i<MOCK.danmaku.length;i++){
+    var d=MOCK.danmaku[i];
+    h+='<tr><td>'+d.c+'</td><td>'+d.v+'</td><td>'+d.u+'</td><td style="color:var(--text2);">'+d.t+'</td>';
+    h+='<td><span class="status-tag '+(d.s===1?'st-active':'st-error')+'">'+stName(d.s)+'</span></td>';
+    if(d.s===1)h+='<td><button class="btn btn-sm btn-warn" onclick="delDanmu(this)">删除</button></td>';
+    else h+='<td><span style="color:var(--text3);font-size:12px;">-</span></td>';
+    h+='</tr>';
+  }
+  h+='</table></div>';
+  document.getElementById('main').innerHTML=h;
+}
+
+function renderCategories(){
+  var h='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">';
+  h+='<h2 style="font-size:22px;font-weight:700;">分类管理</h2>';
+  h+='<button class="btn btn-primary btn-sm" onclick="var n=prompt(\'分类名称:\');if(n)showToast(\'已添加分类: \'+n)">+ 新增</button></div>';
+  h+='<div class="card"><table><tr><th>ID</th><th>名称</th><th>编码</th><th>排序</th><th>视频数</th><th>操作</th></tr>';
+  for(var i=0;i<MOCK.categories.length;i++){
+    var c=MOCK.categories[i];
+    h+='<tr><td style="color:var(--info);font-size:12px;">'+c.id+'</td>';
+    h+='<td>'+c.name+'</td><td style="color:var(--text2);">'+c.code+'</td>';
+    h+='<td>'+c.sort+'</td><td>'+c.count+'</td>';
+    h+='<td><button class="btn btn-sm btn-ghost" onclick="showToast(\'编辑分类\')">编辑</button> <button class="btn btn-sm btn-warn" onclick="if(confirm(\'确定删除?\')){showToast(\'已删除\');this.closest(\'tr\').remove()}">删除</button></td></tr>';
+  }
+  h+='</table></div>';
+  document.getElementById('main').innerHTML=h;
+}
+
+function renderSettings(){
+  var h='<h2 style="font-size:22px;font-weight:700;margin-bottom:16px;">系统设置</h2>';
+  h+='<div class="card"><table><tr><th>配置项</th><th>值</th><th>说明</th></tr>';
+  for(var i=0;i<MOCK.settings.length;i++){
+    var s=MOCK.settings[i];
+    h+='<tr><td><code style="color:var(--info);font-size:12px;">'+s.k+'</code></td>';
+    h+='<td>'+s.v+'</td><td style="color:var(--text2);">'+s.d+'</td></tr>';
+  }
+  h+='</table></div>';
+  document.getElementById('main').innerHTML=h;
+}
+
+// =============================================
+// 操作函数
+// =============================================
+function toggleUser(btn,id){
+  var row=btn.closest('tr');
+  var cells=row.cells;
+  var isBan=cells[4].textContent.trim()==='正常';
+  cells[4].innerHTML='<span class="status-tag '+(isBan?'st-error':'st-active')+'">'+(isBan?'封禁':'正常')+'</span>';
+  btn.textContent=isBan?'解封':'封禁';
+  btn.className='btn btn-sm '+(isBan?'btn-success':'btn-warn');
+  showToast('用户'+id+(isBan?'已封禁':'已解封'));
+}
+
+function auditVideo(id,sts){
+  if(sts===4){var r=prompt('驳回原因：');if(!r)return;}
+  for(var i=0;i<MOCK.videos.length;i++){
+    if(MOCK.videos[i].id===id){
+      MOCK.videos[i].s=sts;
+      MOCK.videos[i].al='管理员';
+      if(sts===4)MOCK.videos[i].ar=r||'内容问题';
+    }
+  }
+  showToast(sts===3?'已审核通过':'已驳回');
+  renderVideos();
+}
+
+function hideVideo(id){
+  if(!confirm('确定隐藏该视频？'))return;
+  for(var i=0;i<MOCK.videos.length;i++){if(MOCK.videos[i].id===id)MOCK.videos[i].s=5;}
+  showToast('已隐藏');
+  renderVideos();
+}
+
+function restoreVideo(id){
+  for(var i=0;i<MOCK.videos.length;i++){if(MOCK.videos[i].id===id)MOCK.videos[i].s=3;}
+  showToast('已恢复');
+  renderVideos();
+}
+
+function delComment(btn){
+  btn.closest('tr').cells[4].innerHTML='<span class="status-tag st-error">已删除</span>';
+  btn.parentElement.innerHTML='<span style="color:var(--text3);font-size:12px;">-</span>';
+  showToast('评论已删除');
+}
+
+function delDanmu(btn){
+  btn.closest('tr').cells[4].innerHTML='<span class="status-tag st-error">已删除</span>';
+  btn.parentElement.innerHTML='<span style="color:var(--text3);font-size:12px;">-</span>';
+  showToast('弹幕已删除');
+}
+
+function showToast(msg){
+  var t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:var(--bg2);color:var(--text);padding:10px 20px;border-radius:8px;z-index:999;border:1px solid var(--border);font-size:13px;transition:opacity .3s;';
+  t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(function(){t.style.opacity='0'},2500);
+  setTimeout(function(){t.remove()},3000);
+}
+
+// =============================================
+// 启动
+// =============================================
+var app=document.getElementById('app');
+showLogin();
+</script>
+</body>
+</html>

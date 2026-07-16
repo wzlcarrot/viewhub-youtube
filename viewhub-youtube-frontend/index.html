@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ViewHub - YouTube 风格视频平台</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+
+    <!-- ArtPlayer 视频播放器 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.css">
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/pages.css">
+    <link rel="stylesheet" href="css/chat.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FF0000'/><text x='50' y='65' font-size='50' text-anchor='middle' fill='white'>▶</text></svg>">
+</head>
+<body>
+    <div id="app">
+        <!-- 启动加载 -->
+        <div class="loading-overlay" style="display: flex;">
+            <div class="loading-spinner"></div>
+        </div>
+    </div>
+
+    <!-- API 调用层 -->
+    <script src="api/mock.js"></script>
+    <script src="api/client.js"></script>
+    <script src="api/chat.js"></script>
+
+    <!-- 页面组件 -->
+    <script src="js/pages.js"></script>
+
+    <!-- ArtPlayer -->
+    <script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
+
+    <!-- 入口 -->
+    <script src="js/main.js"></script>
+</body>
+</html>

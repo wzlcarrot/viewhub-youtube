@@ -60,18 +60,18 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- MyBatis-Plus -->
-            <dependency>
-                <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
-                <version>${mybatis-plus.version}</version>
-            </dependency>
-
             <!-- 内部模块 -->
             <dependency>
                 <groupId>com.viewhub.youtube</groupId>
                 <artifactId>viewhub-youtube-common</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+
+            <!-- MyBatis-Plus 版本管理（供子模块无版本声明时引用） -->
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

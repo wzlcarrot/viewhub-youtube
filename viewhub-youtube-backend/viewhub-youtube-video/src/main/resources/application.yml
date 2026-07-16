@@ -4,8 +4,6 @@ server:
 spring:
   application:
     name: viewhub-youtube-video
-  datasource:
-    url: ${spring.datasource.base-url}?currentSchema=video_schema
   cloud:
     nacos:
       config:
@@ -20,4 +18,3 @@ spring:
         username: nacos
         password: nacos
         namespace: *namespace
-

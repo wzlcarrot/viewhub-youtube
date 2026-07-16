@@ -8,18 +8,11 @@ spring:
     url: ${spring.datasource.base-url}?currentSchema=account_schema
   cloud:
     nacos:
-      config:
-        username: nacos
-        password: nacos
-        namespace: &namespace ${NACOS_NAMESPACE:wzlcarrot-local}
-        file-extension: yaml
-        import-check:
-          enabled: false
       discovery:
-        server-addr: localhost:8848
-        username: nacos
-        password: nacos
-        namespace: *namespace
+        server-addr: ${NACOS_SERVER:localhost:8848}
+        username: ${NACOS_AUTH_USERNAME:nacos}
+        password: ${NACOS_AUTH_PASSWORD:nacos}
+        namespace: ${NACOS_NAMESPACE:wzlcarrot-local}
   flyway:
     enabled: true
     baseline-on-migrate: true

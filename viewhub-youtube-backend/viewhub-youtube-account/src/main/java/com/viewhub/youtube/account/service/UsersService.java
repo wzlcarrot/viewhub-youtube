@@ -1,32 +1,34 @@
 package com.viewhub.youtube.account.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.viewhub.youtube.account.entity.req.Register;
 import com.viewhub.youtube.account.entity.po.Users;
-import com.viewhub.youtube.account.mapper.UsersMapper;
-import org.springframework.stereotype.Service;
 
-@Service
-public class UsersService {
+import java.util.Map;
 
-    private final UsersMapper usersMapper;
+public interface UsersService {
 
-    public UsersService(UsersMapper usersMapper) {
-        this.usersMapper = usersMapper;
-    }
+    /**
+     * 登录（API.md 5.1）。
+     * 校验 BCrypt 密码；封禁用户（status=1）拒绝；返回用户或 null。
+     */
+    Users login(String email, String password);
 
-    public Users login(String email, String password) {
-        LambdaQueryWrapper<Users> query = new LambdaQueryWrapper<>();
-        query.eq(Users::getEmail, email);
-        Users user = usersMapper.selectOne(query);
+    /**
+     * 按 userId 查询用户。
+     */
+    Users getById(String userId);
 
-        if (user == null) return null;
-        if (!password.equals(user.getPasswordHash())) return null;
-        if (user.getStatus() != null && user.getStatus() == 0) return null;
+    /**
+     * 用户注册（API.md 5.2）。
+     * 校验邮箱未注册、两次密码一致、邮箱验证码正确；
+     * 从 sys_settings.registerCoinCount 读取注册赠送硬币数；
+     * 写库，返回新用户（passwordHash 已置空）。
+     */
+    Users register(Register req);
 
-        return user;
-    }
-
-    public Users getById(String userId) {
-        return usersMapper.selectById(userId);
-    }
+    /**
+     * 获取当前登录用户的统计信息（API.md 5.6）。
+     * 字段命名遵循 API.md：fansCount、focusCount、currentCoinCount。
+     */
+    Map<String, Integer> getUserCountInfo(String userId);
 }

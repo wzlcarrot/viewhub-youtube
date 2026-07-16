@@ -1,5 +1,59 @@
 # ViewHub YouTube
 
+## 2026-07-16
+
+### 配置外部化
+- 新建 `.env`（10 个变量，git 忽略）+ `.env.example`（团队模板）
+- 父 POM 改为 `<dependencyManagement>` 形式管理 mybatis-plus（子模块按需声明）
+- 6 个微服务 Dockerfile 统一为 build args 模板（`ARG SERVICE_PORT`）
+
+### Nacos 鉴权
+- 升级到 v2.3.1（v2.2.3 fresh DB 有登录 bug）
+- 开启 JWT 模式（`NACOS_AUTH_ENABLE` + `NACOS_AUTH_TOKEN` + identity key/value）
+- 凭证走 env 注入（`NACOS_AUTH_USERNAME` / `PASSWORD` / `TOKEN`）
+
+### 配置中心
+- `bootstrap.yml` 拆分（父上下文加载 Nacos Config 客户端）
+- `application.yml` 用 `${spring.datasource.base-url}` 拼出最终 JDBC URL
+- `GlobalExceptionHandler` 加 `@ConditionalOnWebApplication(SERVLET)` 修复 WebFlux 下 NoClassDefFoundError
+
+### docker-compose 编排
+- 10 个 service（4 基础设施 + 6 微服务）
+- 端口避开宿主机：5433 / 6381 / 5673 / 15673
+- 启动顺序：`depends_on` + `condition: service_healthy`
+- 所有 env 变量走 `${VAR:-默认值}` 形式
+- RabbitMQ 凭证 env 化（`${RABBITMQ_DEFAULT_PASS:-${RABBITMQ_PASSWORD:-guest}}`）
+
+### Git 安全
+- 仓库根加 `.gitignore`（屏蔽 `.env` + `target/` + IDE 文件）
+- 从 git index 移除 `.env` 和 7 个模块的 `target/`
+- 保留本地文件（不动业务代码）
+
+### 容器问题修复
+- Nacos v2.2.3 fresh DB 登录 500 → 升 v2.3.1
+- Dockerfile 路径 `/app.jar` 不存在 → 改为 `app.jar`（WORKDIR 是 /app）
+- Redis 连不上（`localhost:6379`）→ 加 `SPRING_DATA_REDIS_HOST: redis` env
+
+### 多 namespace
+- `wzlcarrot-local` / `dev` 两个 namespace 都有 6 个服务的配置
+- 切换：改 `.env` 的 `NACOS_NAMESPACE` + 重启服务
+
+### 容器状态（验证可跑）
+- viewhub-youtube-nacos      ← 鉴权 OK
+- viewhub-youtube-postgres   ← 4 schema
+- viewhub-youtube-redis      ← Redis 7
+- viewhub-youtube-rabbitmq   ← MQ（无业务依赖）
+- viewhub-youtube-account    ← 业务服务，UP，鉴权登录 OK
+- gateway / video / social / search / chat  ← 占位符，配置在 Nacos 里，**暂不启动**
+
+### 启动方式
+```bash
+cd viewhub-youtube-backend
+cp .env.example .env      # 首次
+mvn clean package -DskipTests
+docker compose up -d --build
+```
+
 ## 2026-07-12 ~ 07-13
 
 ### 已完成

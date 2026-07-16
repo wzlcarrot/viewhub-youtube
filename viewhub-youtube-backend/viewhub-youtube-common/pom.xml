@@ -40,6 +40,32 @@
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
 
+        <!-- Spring Web (for ABaseController, GlobalExceptionHandler) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+            <!-- Optional: gateway uses WebFlux (spring-cloud-starter-gateway) and cannot
+                 coexist with Spring MVC on the classpath. Business services declare this
+                 dependency explicitly; the gateway does not. -->
+            <optional>true</optional>
+        </dependency>
+
+        <!-- Spring TX (for DuplicateKeyException in GlobalExceptionHandler) -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-tx</artifactId>
+        </dependency>
+
+        <!-- Spring Data Redis (for RedisConfig, RedisComponent) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-pool2</artifactId>
+        </dependency>
+
         <!-- Jakarta Servlet (for CookieUtil, IpUtil) -->
         <dependency>
             <groupId>jakarta.servlet</groupId>
