@@ -11,18 +11,11 @@ spring:
           enabled: true
           lower-case-service-id: true
     nacos:
-      config:
-        username: nacos
-        password: nacos
-        namespace: &namespace ${NACOS_NAMESPACE:wzlcarrot-local}
-        file-extension: yaml
-        import-check:
-          enabled: false
       discovery:
-        server-addr: localhost:8848
-        username: nacos
-        password: nacos
-        namespace: *namespace
+        server-addr: ${NACOS_SERVER}
+        username: ${NACOS_AUTH_USERNAME}
+        password: ${NACOS_AUTH_PASSWORD}
+        namespace: ${NACOS_NAMESPACE}
 
 management:
   server:

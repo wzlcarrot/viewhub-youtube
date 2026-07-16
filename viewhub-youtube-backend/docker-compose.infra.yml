@@ -1,0 +1,93 @@
+services:
+  # ========== 基础设施（本地开发用）==========
+  # 用途：本地 IDE 跑微服务时，只需这个 compose 提供 PG/Redis/MQ/Nacos
+  # 启动：docker compose -f docker-compose.infra.yml up -d
+  # 停止：docker compose -f docker-compose.infra.yml down
+
+  postgres:
+    image: postgres:16
+    container_name: viewhub-youtube-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: viewhub_youtube
+      POSTGRES_USER: viewhub_youtube_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - viewhub_youtube_postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U viewhub_youtube_user -d viewhub_youtube"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - viewhub-youtube-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: viewhub-youtube-redis
+    restart: unless-stopped
+    ports:
+      - "6381:6379"
+    volumes:
+      - viewhub_youtube_redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 1gb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - viewhub-youtube-net
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: viewhub-youtube-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-${RABBITMQ_PASSWORD:-guest}}
+    volumes:
+      - viewhub_youtube_rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - viewhub-youtube-net
+
+  nacos:
+    image: nacos/nacos-server:v2.3.1
+    container_name: viewhub-youtube-nacos
+    restart: unless-stopped
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    environment:
+      MODE: standalone
+      JVM_XMS: 512m
+      JVM_XMX: 512m
+      NACOS_AUTH_ENABLE: "true"
+      NACOS_AUTH_TOKEN: ${NACOS_AUTH_TOKEN:-SecretKey012345678901234567890123456789012345678901234567890123456789}
+      NACOS_AUTH_IDENTITY_KEY: ${NACOS_AUTH_IDENTITY_KEY:-viewhubAuthKey}
+      NACOS_AUTH_IDENTITY_VALUE: ${NACOS_AUTH_IDENTITY_VALUE:-viewhubAuthValue}
+    volumes:
+      - viewhub_youtube_nacos_data:/home/nacos/data
+    networks:
+      - viewhub-youtube-net
+
+volumes:
+  viewhub_youtube_postgres_data:
+  viewhub_youtube_redis_data:
+  viewhub_youtube_rabbitmq_data:
+  viewhub_youtube_nacos_data:
+
+networks:
+  viewhub-youtube-net:
+    driver: bridge

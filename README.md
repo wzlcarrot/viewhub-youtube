@@ -38,13 +38,19 @@
 - `wzlcarrot-local` / `dev` 两个 namespace 都有 6 个服务的配置
 - 切换：改 `.env` 的 `NACOS_NAMESPACE` + 重启服务
 
+### Gateway 修复 + yml 简化
+- gateway 新增 bootstrap.yml（env 驱动的 Nacos Config 配置）
+- gateway 修复 Nacos 鉴权（缺 username/password 默认值 → 403）
+- gateway 修复 redis DOWN → 加 `SPRING_DATA_REDIS_HOST/PORT` env
+- 所有 yml 文件去掉硬编码默认值（`NACOS_AUTH_USERNAME:nacos`、`NACOS_NAMESPACE:wzlcarrot-local`、`NACOS_SERVER:localhost:8848`）
+- 拆出 `docker-compose.infra.yml`（4 基础设施服务，本地开发单独用）
+
 ### 容器状态（验证可跑）
-- viewhub-youtube-nacos      ← 鉴权 OK
+- viewhub-youtube-nacos      ← JWT 鉴权 OK
 - viewhub-youtube-postgres   ← 4 schema
 - viewhub-youtube-redis      ← Redis 7
-- viewhub-youtube-rabbitmq   ← MQ（无业务依赖）
-- viewhub-youtube-account    ← 业务服务，UP，鉴权登录 OK
-- gateway / video / social / search / chat  ← 占位符，配置在 Nacos 里，**暂不启动**
+- viewhub-youtube-rabbitmq   ← MQ
+- viewhub-youtube-gateway    ← 网关，UP，9 组件全部 UP
 
 ### 启动方式
 ```bash
@@ -52,6 +58,12 @@ cd viewhub-youtube-backend
 cp .env.example .env      # 首次
 mvn clean package -DskipTests
 docker compose up -d --build
+```
+
+### 本地开发（仅基础设施）
+```bash
+docker compose -f docker-compose.infra.yml up -d
+mvn spring-boot:run -pl viewhub-youtube-account -am
 ```
 
 ## 2026-07-12 ~ 07-13

@@ -4,10 +4,10 @@ spring:
   cloud:
     nacos:
       config:
-        server-addr: ${NACOS_SERVER:localhost:8848}
-        username: ${NACOS_AUTH_USERNAME:nacos}
-        password: ${NACOS_AUTH_PASSWORD:nacos}
-        namespace: ${NACOS_NAMESPACE:wzlcarrot-local}
+        server-addr: ${NACOS_SERVER}
+        username: ${NACOS_AUTH_USERNAME}
+        password: ${NACOS_AUTH_PASSWORD}
+        namespace: ${NACOS_NAMESPACE}
         file-extension: yaml
         import-check:
           enabled: false
