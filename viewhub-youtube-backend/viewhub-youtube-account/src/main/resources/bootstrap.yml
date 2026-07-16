@@ -1,6 +1,4 @@
 spring:
-  application:
-    name: viewhub-youtube-account
   cloud:
     nacos:
       config:
